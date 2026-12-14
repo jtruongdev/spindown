@@ -3,28 +3,26 @@
 #include <lvgl.h>
 #include "battery.h"
 #include "flipped_font.h"
+#include "tools_ui.h"
+#include "ui_common.h"
 
 LV_FONT_DECLARE(font_life_75);  // up to two digits
 LV_FONT_DECLARE(font_life_54);  // three digits
 LV_FONT_DECLARE(font_drop_20);  // the poison drop; everything else falls back to Montserrat 20
 #define POISON_DROP "\xEE\x80\x80"  // U+E000 in font_drop_20
 
-static const lv_color_t COLOR_BG = lv_color_hex(0x000000);
-static const lv_color_t COLOR_SELECTED = lv_color_hex(0x3A3A3A);
-static const lv_color_t COLOR_DIVIDER = lv_color_hex(0x2A2A2A);
 static const lv_color_t COLOR_DEAD = lv_color_hex(0x555555);  // number and ring of a player at 0
 static const lv_color_t COLOR_POISON = lv_color_hex(0x8BE04E);
-static const lv_color_t COLOR_DIM = lv_color_hex(0x8A9199);
 static const lv_color_t COLOR_LOW = lv_color_hex(0xFF5A36);
 static const lv_color_t COLOR_CHARGE = lv_color_hex(0x34C759);
 
-static const lv_coord_t SCREEN = 360;
 static const lv_coord_t GAP = 4;                         // between quarters, holds the divider
 static const lv_coord_t QUARTER = (SCREEN - GAP) / 2;    // 178
-static const lv_coord_t RING_SIZE = 356;                 // ring sits just inside the screen edge
-static const lv_coord_t RING_WIDTH = 6;
-static const lv_coord_t NUMBER_OFFSET = 78;              // number centre from screen centre, each axis
-static const lv_coord_t CENTER_BUTTON = 40;
+static const lv_coord_t NUMBER_OFFSET = 78;
+static const lv_coord_t MENU_BUTTON_W = 108;
+static const lv_coord_t MENU_BUTTON_H = 44;
+static const lv_coord_t MENU_COLUMN = 90;  // button centre from the screen centre
+static const lv_coord_t MENU_ROW = 60;              // number centre from screen centre, each axis
 
 // How long the change indicator stays up after the knob stops turning.
 static const uint32_t DELTA_HIDE_MS = 2000;
@@ -74,20 +72,6 @@ static lv_obj_t *bat_nub;
 static lv_obj_t *bat_bars[3];
 static lv_obj_t *bat_bolt;
 static lv_obj_t *bat_text;
-
-static lv_obj_t *make_box(lv_obj_t *parent) {
-    lv_obj_t *o = lv_obj_create(parent);
-    lv_obj_remove_style_all(o);
-    lv_obj_clear_flag(o, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
-    return o;
-}
-
-static lv_obj_t *make_label(lv_obj_t *parent, const lv_font_t *font, lv_color_t color) {
-    lv_obj_t *l = lv_label_create(parent);
-    lv_obj_set_style_text_font(l, font, 0);
-    lv_obj_set_style_text_color(l, color, 0);
-    return l;
-}
 
 // Sets a label's text, reversed for a seat that reads it upside down.
 static void set_text(lv_obj_t *label, bool flipped, const char *fmt, int value) {
@@ -176,7 +160,7 @@ static void hide_delta(lv_timer_t *) {
 }
 
 static void update_center_icon() {
-    if (menu_open || view != VIEW_LIFE) lv_obj_clear_flag(center_icon, LV_OBJ_FLAG_HIDDEN);
+    if (menu_open || view != VIEW_LIFE || tools_ui_current() != TOOL_NONE) lv_obj_clear_flag(center_icon, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_add_flag(center_icon, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -286,12 +270,30 @@ static void set_view(View v) {
     render_all();
 }
 
-// Closes the menu, or goes back to the life view; otherwise opens the menu.
+// Closes the menu or a tool, or goes back to the life view; otherwise opens the menu.
 static void on_center_clicked(lv_event_t *) {
     if (menu_open) set_menu_open(false);
-    else if (view != VIEW_LIFE) set_view(VIEW_LIFE);
+    else if (tools_ui_current() != TOOL_NONE) {
+        tools_ui_close();
+        update_center_icon();
+    } else if (view != VIEW_LIFE) set_view(VIEW_LIFE);
     else set_menu_open(true);
 }
+
+// Holding the centre button on a tool's screen resets that tool.
+static void on_center_long_pressed(lv_event_t *) {
+    if (!menu_open && tools_ui_current() != TOOL_NONE) tools_ui_reset();
+}
+
+static void open_tool(Tool t) {
+    set_menu_open(false);
+    tools_ui_open(t);
+    update_center_icon();
+}
+
+static void on_mana(lv_event_t *) { open_tool(TOOL_MANA); }
+static void on_scute(lv_event_t *) { open_tool(TOOL_SCUTE); }
+static void on_tokens(lv_event_t *) { open_tool(TOOL_TOKENS); }
 
 static void on_poison(lv_event_t *) {
     set_menu_open(false);
@@ -306,25 +308,10 @@ static void on_new_game(lv_event_t *) {
     }
     selected = -1;
     view = VIEW_LIFE;
+    tools_ui_reset_all();
     clear_deltas();
     render_all();
     set_menu_open(false);
-}
-
-static void make_menu_button(lv_obj_t *parent, const char *text, lv_coord_t y, lv_event_cb_t cb) {
-    lv_obj_t *btn = make_box(parent);
-    lv_obj_set_size(btn, 156, 46);
-    lv_obj_set_style_radius(btn, 23, 0);
-    lv_obj_set_style_bg_color(btn, lv_color_hex(0x2A2A2A), 0);
-    lv_obj_set_style_bg_color(btn, COLOR_SELECTED, LV_STATE_PRESSED);
-    lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, 0);
-    lv_obj_add_flag(btn, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_align(btn, LV_ALIGN_CENTER, 0, y);
-    lv_obj_add_event_cb(btn, cb, LV_EVENT_CLICKED, nullptr);
-
-    lv_obj_t *label = make_label(btn, &lv_font_montserrat_20, lv_color_white());
-    lv_label_set_text(label, text);
-    lv_obj_center(label);
 }
 
 static void make_menu(lv_obj_t *scr) {
@@ -335,19 +322,29 @@ static void make_menu(lv_obj_t *scr) {
     lv_obj_set_style_bg_opa(menu, LV_OPA_COVER, 0);
     lv_obj_add_flag(menu, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_HIDDEN);
 
-    lv_obj_t *title = make_label(menu, &lv_font_montserrat_14, COLOR_DIM);
-    lv_obj_set_style_text_letter_space(title, 1, 0);
-    lv_label_set_text(title, "BATTERY");
-    lv_obj_align(title, LV_ALIGN_CENTER, 0, -112);
+    // Battery: icon and percentage in a row at the top.
+    lv_obj_t *battery = make_box(menu);
+    lv_obj_set_size(battery, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(battery, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(battery, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(battery, 10, 0);
+    lv_obj_align(battery, LV_ALIGN_CENTER, 0, -124);
+    make_battery_icon(battery);
+    bat_text = make_label(battery, &lv_font_montserrat_20, lv_color_white());
 
-    lv_obj_t *icon = make_battery_icon(menu);
-    lv_obj_align(icon, LV_ALIGN_CENTER, 0, -82);
-
-    bat_text = make_label(menu, &lv_font_montserrat_20, lv_color_white());
-    lv_obj_align(bat_text, LV_ALIGN_CENTER, 0, -52);
-
-    make_menu_button(menu, "Poison", 66, on_poison);
-    make_menu_button(menu, "New game", 122, on_new_game);
+    // Buttons in two columns around the centre button, New game below.
+    struct { const char *text; lv_coord_t x, y; lv_event_cb_t cb; } buttons[] = {
+        {"Mana", -MENU_COLUMN, -MENU_ROW, on_mana},
+        {"Tokens", MENU_COLUMN, -MENU_ROW, on_tokens},
+        {"Poison", -MENU_COLUMN, 0, on_poison},
+        {"Scute", MENU_COLUMN, 0, on_scute},
+    };
+    for (auto &b : buttons) {
+        lv_obj_t *btn = make_button(menu, b.text, MENU_BUTTON_W, MENU_BUTTON_H, b.cb);
+        lv_obj_align(btn, LV_ALIGN_CENTER, b.x, b.y);
+    }
+    lv_obj_t *new_game = make_button(menu, "New game", 156, MENU_BUTTON_H, on_new_game);
+    lv_obj_align(new_game, LV_ALIGN_CENTER, 0, MENU_ROW + 6);
 }
 
 void life_ui_init() {
@@ -384,17 +381,8 @@ void life_ui_init() {
 
     // Accent ring: one arc per quarter, with a small gap where the divider meets the edge.
     for (int i = 0; i < PLAYER_COUNT; i++) {
-        const Seat &s = SEATS[i];
-        lv_obj_t *arc = lv_arc_create(scr);
-        players[i].ring = arc;
-        lv_obj_remove_style_all(arc);
-        lv_obj_clear_flag(arc, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_set_size(arc, RING_SIZE, RING_SIZE);
-        lv_obj_center(arc);
-        lv_arc_set_bg_angles(arc, s.ring_start + 1, s.ring_start + 89);
-        lv_obj_set_style_arc_width(arc, RING_WIDTH, LV_PART_MAIN);
-        lv_obj_set_style_arc_opa(arc, LV_OPA_COVER, LV_PART_MAIN);
-        lv_obj_set_style_arc_rounded(arc, false, LV_PART_MAIN);
+        int a = SEATS[i].ring_start;
+        players[i].ring = make_arc(scr, RING_SIZE, RING_WIDTH, a + 1, a + 89, SEATS[i].accent);
     }
 
     for (int i = 0; i < PLAYER_COUNT; i++) {
@@ -409,6 +397,7 @@ void life_ui_init() {
         lv_obj_add_flag(p.poison_badge, LV_OBJ_FLAG_HIDDEN);
     }
 
+    tools_ui_init(scr);
     make_menu(scr);
 
     // Centre button, above the menu so it can also close it.
@@ -423,7 +412,8 @@ void life_ui_init() {
     lv_obj_set_style_border_width(center, 2, 0);
     lv_obj_add_flag(center, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_ext_click_area(center, 10);  // easier to hit than it looks
-    lv_obj_add_event_cb(center, on_center_clicked, LV_EVENT_CLICKED, nullptr);
+    lv_obj_add_event_cb(center, on_center_clicked, LV_EVENT_SHORT_CLICKED, nullptr);
+    lv_obj_add_event_cb(center, on_center_long_pressed, LV_EVENT_LONG_PRESSED, nullptr);
 
     center_icon = make_label(center, &lv_font_montserrat_14, lv_color_white());
     lv_label_set_text(center_icon, LV_SYMBOL_CLOSE);
@@ -439,7 +429,12 @@ void life_ui_init() {
 }
 
 void life_ui_adjust(int delta) {
-    if (menu_open || selected < 0) return;
+    if (menu_open) return;
+    if (tools_ui_current() != TOOL_NONE) {
+        tools_ui_adjust(delta);
+        return;
+    }
+    if (selected < 0) return;
     int change;
     if (view == VIEW_POISON) {
         Player &p = players[selected];

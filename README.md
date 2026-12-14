@@ -36,10 +36,19 @@ Tap the small circle in the centre of the screen to open the menu:
   - **2 bars:** medium (26–60%)
   - **1 bar, in red:** low (25% or below)
   - **Green, with a lightning bolt:** charging
+- **Mana**, **Tokens** and **Scute**: open the counters below.
 - **Poison:** opens the poison view.
-- **New game:** sets everyone back to 40 and clears all commander damage and poison.
+- **New game:** sets everyone back to 40 and clears all commander damage, poison and counters.
 
 Tap the centre **×** to close the menu.
+
+### Counters
+
+Each counter has its own screen. Tap the centre **×** to go back to the life totals, or **hold** it to reset that counter to 0. Counters keep their values when you leave them.
+
+- **Mana:** six wedges for white, blue, black, red, green and colourless mana, with white at the top. Tap a wedge to select it and turn the knob to change it.
+- **Tokens:** three wedges for **tapped**, **summoning sick** and **untapped** tokens. Tap a wedge and turn the knob.
+- **Scute Swarm:** one count. Turn the knob to add or remove one, and tap **Double** to double it (up to 999,999).
 
 The charging indicator is a best guess from the battery voltage, because the board's documentation doesn't show a charging signal the ESP32-S3 can read. It can take a few seconds to appear or disappear after you plug in or unplug. It may disappear when the battery is nearly full, and it stays on if the board has no battery connected.
 
@@ -148,6 +157,7 @@ Close the monitor before you flash again: an open monitor keeps the port busy an
 | Knob direction (`KNOB_DIRECTION`) | `src/main.cpp` |
 | Starting life, life limit, lethal commander damage and poison | `src/life_ui.h` |
 | Player colours and seats (`SEATS`) | `src/life_ui.cpp` |
+| Mana and token wedge colours and names (`MANA`, `TOKENS`) | `src/tools_ui.cpp` |
 | Change indicator hide delay (`DELTA_HIDE_MS`) | `src/life_ui.cpp` |
 | Battery level thresholds (`update_battery`) | `src/life_ui.cpp` |
 | Charging detection thresholds | `src/battery.cpp` |
@@ -157,7 +167,9 @@ Close the monitor before you flash again: an open monitor keeps the port busy an
 ```
 src/
   main.cpp          setup and main loop
-  life_ui.*         screen layout, views and game state
+  life_ui.*         life screen, commander and poison views, menu, game state
+  tools_ui.*        mana, token and Scute Swarm counters
+  ui_common.h       shared colours and widget helpers
   flipped_font.*    draws text upside down for the top seats
   knob.*            rotary knob input
   touch.*           CST816 touch input
