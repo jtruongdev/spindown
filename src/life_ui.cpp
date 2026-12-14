@@ -66,6 +66,8 @@ static lv_font_t flipped_75, flipped_54, flipped_20, flipped_drop;
 
 static lv_timer_t *delta_timer;
 static lv_obj_t *menu;
+static lv_obj_t *other_menu;  // the Other page, over the menu while open
+static Tool other_return = TOOL_NONE;  // the Other game the Other page was opened from, if any
 static lv_obj_t *center_icon;
 static lv_obj_t *bat_body;
 static lv_obj_t *bat_nub;
@@ -159,7 +161,15 @@ static void hide_delta(lv_timer_t *) {
     render_all();
 }
 
+static bool other_menu_open() {
+    return !lv_obj_has_flag(other_menu, LV_OBJ_FLAG_HIDDEN);
+}
+
+// Back arrow on the Other page and its games, a cross wherever else the centre button
+// closes something.
 static void update_center_icon() {
+    bool back = other_menu_open() || tools_ui_is_other_game(tools_ui_current());
+    lv_label_set_text(center_icon, back ? LV_SYMBOL_LEFT : LV_SYMBOL_CLOSE);
     if (menu_open || view != VIEW_LIFE || tools_ui_current() != TOOL_NONE) lv_obj_clear_flag(center_icon, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_add_flag(center_icon, LV_OBJ_FLAG_HIDDEN);
 }
@@ -258,6 +268,7 @@ static void set_menu_open(bool open) {
         lv_obj_clear_flag(menu, LV_OBJ_FLAG_HIDDEN);
     } else {
         lv_obj_add_flag(menu, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(other_menu, LV_OBJ_FLAG_HIDDEN);
     }
     update_center_icon();
 }
@@ -270,10 +281,22 @@ static void set_view(View v) {
     render_all();
 }
 
-// Closes the menu or a tool, or goes back to the life view; otherwise opens the menu.
+// Goes back from the Other page to the menu, closes the menu or a tool, or goes back to the
+// life view; otherwise opens the menu.
 static void on_center_clicked(lv_event_t *) {
-    if (menu_open) set_menu_open(false);
-    else if (tools_ui_current() != TOOL_NONE) {
+    if (menu_open && other_menu_open()) {
+        lv_obj_add_flag(other_menu, LV_OBJ_FLAG_HIDDEN);
+        update_center_icon();
+    }
+    else if (menu_open) set_menu_open(false);
+    else if (tools_ui_is_other_game(tools_ui_current())) {
+        // Back to the Other page, remembering which game to return to after New game.
+        other_return = tools_ui_current();
+        tools_ui_close();
+        set_menu_open(true);
+        lv_obj_clear_flag(other_menu, LV_OBJ_FLAG_HIDDEN);
+        update_center_icon();
+    } else if (tools_ui_current() != TOOL_NONE) {
         tools_ui_close();
         update_center_icon();
     } else if (view != VIEW_LIFE) set_view(VIEW_LIFE);
@@ -294,6 +317,20 @@ static void open_tool(Tool t) {
 static void on_mana(lv_event_t *) { open_tool(TOOL_MANA); }
 static void on_scute(lv_event_t *) { open_tool(TOOL_SCUTE); }
 static void on_tokens(lv_event_t *) { open_tool(TOOL_TOKENS); }
+static void on_digimon(lv_event_t *) { open_tool(TOOL_MEMORY); }
+static void on_riftbound(lv_event_t *) { open_tool(TOOL_RIFTBOUND); }
+
+// New game for Digimon and Riftbound, then back to the game the page was opened from.
+static void on_other_new_game(lv_event_t *) {
+    tools_ui_reset_other_games();
+    if (other_return != TOOL_NONE) open_tool(other_return);
+}
+
+static void on_other(lv_event_t *) {
+    other_return = TOOL_NONE;
+    lv_obj_clear_flag(other_menu, LV_OBJ_FLAG_HIDDEN);
+    update_center_icon();
+}
 
 static void on_poison(lv_event_t *) {
     set_menu_open(false);
@@ -343,8 +380,29 @@ static void make_menu(lv_obj_t *scr) {
         lv_obj_t *btn = make_button(menu, b.text, MENU_BUTTON_W, MENU_BUTTON_H, b.cb);
         lv_obj_align(btn, LV_ALIGN_CENTER, b.x, b.y);
     }
+    lv_obj_t *other = make_button(menu, "Other", 156, MENU_BUTTON_H, on_other);
+    lv_obj_align(other, LV_ALIGN_CENTER, 0, MENU_ROW);
     lv_obj_t *new_game = make_button(menu, "New game", 156, MENU_BUTTON_H, on_new_game);
-    lv_obj_align(new_game, LV_ALIGN_CENTER, 0, MENU_ROW + 6);
+    lv_obj_align(new_game, LV_ALIGN_CENTER, 0, 2 * MENU_ROW - 2);
+
+    // Other page: tools for games other than Magic.
+    other_menu = make_box(scr);
+    lv_obj_set_size(other_menu, SCREEN, SCREEN);
+    lv_obj_set_style_bg_color(other_menu, COLOR_BG, 0);
+    lv_obj_set_style_bg_opa(other_menu, LV_OPA_COVER, 0);
+    lv_obj_add_flag(other_menu, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_HIDDEN);
+
+    lv_obj_t *title = make_label(other_menu, &lv_font_montserrat_14, COLOR_DIM);
+    lv_obj_set_style_text_letter_space(title, 1, 0);
+    lv_label_set_text(title, "OTHER");
+    lv_obj_align(title, LV_ALIGN_CENTER, 0, -124);
+
+    lv_obj_t *digimon = make_button(other_menu, "Digimon", MENU_BUTTON_W + 20, MENU_BUTTON_H, on_digimon);
+    lv_obj_align(digimon, LV_ALIGN_CENTER, -MENU_COLUMN, -MENU_ROW);
+    lv_obj_t *riftbound = make_button(other_menu, "Riftbound", MENU_BUTTON_W + 20, MENU_BUTTON_H, on_riftbound);
+    lv_obj_align(riftbound, LV_ALIGN_CENTER, MENU_COLUMN, -MENU_ROW);
+    lv_obj_t *other_new_game = make_button(other_menu, "New game", 156, MENU_BUTTON_H, on_other_new_game);
+    lv_obj_align(other_new_game, LV_ALIGN_CENTER, 0, MENU_ROW + 6);
 }
 
 void life_ui_init() {

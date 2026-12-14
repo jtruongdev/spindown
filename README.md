@@ -2,6 +2,8 @@
 
 A four-player life counter for Magic: The Gathering Commander, built on the Waveshare ESP32-S3-Knob-Touch-LCD-1.8. Put it in the middle of the table: each player has a quarter of the round screen, and the knob changes the numbers.
 
+It also has counters for mana, tokens and Scute Swarm, and, under **Other**, a memory gauge for the Digimon Card Game and a 1v1 points counter for Riftbound.
+
 ## How it works
 
 ### Life
@@ -38,9 +40,15 @@ Tap the small circle in the centre of the screen to open the menu:
   - **Green, with a lightning bolt:** charging
 - **Mana**, **Tokens** and **Scute**: open the counters below.
 - **Poison:** opens the poison view.
-- **New game:** sets everyone back to 40 and clears all commander damage, poison and counters.
+- **Other:** tools for games other than Magic. Tap the centre **<** to go back to the menu.
+  - **Digimon:** a memory gauge. See [Digimon](#digimon).
+  - **Riftbound:** a 1v1 points counter. See [Riftbound](#riftbound).
+  - **New game:** sets the Digimon and Riftbound counters back to the start. If you came to this page from one of those games, it takes you back to it.
+- **New game:** sets everyone back to 40 and clears all commander damage, poison and counters. It doesn't change the Digimon or Riftbound counters.
 
 Tap the centre **×** to close the menu.
+
+The charging indicator is a best guess from the battery voltage, because the board's documentation doesn't show a charging signal the ESP32-S3 can read. It can take a few seconds to appear or disappear after you plug in or unplug. It may disappear when the battery is nearly full, and it stays on if the board has no battery connected.
 
 ### Counters
 
@@ -50,7 +58,27 @@ Each counter has its own screen. Tap the centre **×** to go back to the life to
 - **Tokens:** three wedges for **tapped**, **summoning sick** and **untapped** tokens. Tap a wedge and turn the knob. At the start of your turn, tap **New turn** to move every tapped and summoning-sick token to untapped.
 - **Scute Swarm:** one count. Turn the knob to add or remove one, and tap **Double** to double it (up to 999,999).
 
-The charging indicator is a best guess from the battery voltage, because the board's documentation doesn't show a charging signal the ESP32-S3 can read. It can take a few seconds to appear or disappear after you plug in or unplug. It may disappear when the battery is nearly full, and it stays on if the board has no battery connected.
+### Digimon
+
+A memory gauge for the Digimon Card Game, from [memory_gauge](https://github.com/jtruongdev/memory_gauge). Open it from **Menu → Other → Digimon**. Tap the centre **<** to go back to the Other page, or **hold** it to start a new game.
+
+- Memory runs from **10** on Player 1's side, through **0**, to **10** on Player 2's side. Each knob click moves memory by one: counter-clockwise toward Player 1, clockwise toward Player 2.
+- The ring shows whose side memory is on: **blue** for Player 1, **red** for Player 2, and half blue, half red at 0.
+- Below the centre button, the gauge shows whose turn it is and that player's turn number, such as **PLAYER 2 / TURN 3**:
+  - The turn passes when memory moves onto the other player's side.
+  - The turn number counts each player's own turns, so both players have a turn 1, a turn 2 and so on.
+  - At the start of a game, it shows **TURN 1** with no player, because the gauge doesn't know who's going first. The first time memory moves onto a player's side, the gauge treats the first player's turn as over: that player is shown with **TURN 1**.
+  - One continuous turn of the knob counts as one action. If you overshoot onto the other player's side and turn back before the change indicator disappears, the turn isn't passed.
+- While you turn the knob, a small number beside the memory shows the total change so far: **+N** on the right, **-N** on the left. It disappears 2 seconds after the knob stops.
+
+### Riftbound
+
+A points counter for a 1v1 game of Riftbound. Open it from **Menu → Other → Riftbound**. Tap the centre **<** to go back to the Other page, or **hold** it to set both players back to 0.
+
+- The screen is split in two, one half per player. The top half is upside down for the player across the table.
+- Tap a half to select it, then turn the knob to change that player's points (0 to 20).
+- Each player's half of the ring has 8 segments, one per point needed to win. They fill from that player's left as they score.
+- A player wins at **8 points** if they're ahead of their opponent: their number and ring turn gold. If both players are on 8 or more and tied, neither has won yet.
 
 ## Hardware
 
@@ -158,7 +186,10 @@ Close the monitor before you flash again: an open monitor keeps the port busy an
 | Starting life, life limit, lethal commander damage and poison | `src/life_ui.h` |
 | Player colours and seats (`SEATS`) | `src/life_ui.cpp` |
 | Mana and token wedge colours and names (`MANA`, `TOKENS`) | `src/tools_ui.cpp` |
-| Change indicator hide delay (`DELTA_HIDE_MS`) | `src/life_ui.cpp` |
+| Digimon memory limit (`MEMORY_LIMIT`) | `src/memory_gauge.h` |
+| Riftbound victory score and point limit (`RIFT_VICTORY`, `RIFT_MAX`) | `src/riftbound.h` |
+| Riftbound player colours (`SIDES`) | `src/riftbound.cpp` |
+| Change indicator hide delay (`DELTA_HIDE_MS`) | `src/life_ui.cpp`, and `src/memory_gauge.cpp` for Digimon |
 | Battery level thresholds (`update_battery`) | `src/life_ui.cpp` |
 | Charging detection thresholds | `src/battery.cpp` |
 
@@ -167,8 +198,10 @@ Close the monitor before you flash again: an open monitor keeps the port busy an
 ```
 src/
   main.cpp          setup and main loop
-  life_ui.*         life screen, commander and poison views, menu, game state
-  tools_ui.*        mana, token and Scute Swarm counters
+  life_ui.*         life screen, commander and poison views, menu and Other page, game state
+  tools_ui.*        mana, token and Scute Swarm counters, and the Other games' screens
+  memory_gauge.*    Digimon Card Game memory gauge
+  riftbound.*       Riftbound 1v1 points counter
   ui_common.h       shared colours and widget helpers
   flipped_font.*    draws text upside down for the top seats
   knob.*            rotary knob input
@@ -198,4 +231,4 @@ python tools/make_drop_font.py src/fonts/font_drop_20.c
 - **Digits font:** generated from [Montserrat](https://github.com/JulietaUla/Montserrat) Bold (SIL Open Font License 1.1).
 - **Graphics library:** [LVGL](https://lvgl.io/) 8.4.
 
-This is a fan-made tool. It is not affiliated with or endorsed by Wizards of the Coast.
+This is a fan-made tool. It is not affiliated with or endorsed by Wizards of the Coast, Bandai or Riot Games.
