@@ -44,6 +44,7 @@ static const Segment MANA[] = {
 };
 
 // Tokens: tapped at the top, then clockwise summoning sick and untapped.
+enum { TOKENS_TAPPED, TOKENS_SICK, TOKENS_UNTAPPED };
 static const Segment TOKENS[] = {
     {"Tapped", lv_color_hex(0x7A8CA5)},
     {"Summoning sick", lv_color_hex(0xF5A623)},
@@ -186,9 +187,20 @@ static lv_obj_t *screen_of(Tool t) {
     }
 }
 
+// Start of your turn: everything untaps and summoning sickness wears off.
+static void on_new_turn(lv_event_t *) {
+    int &untapped = tokens.counts[TOKENS_UNTAPPED];
+    untapped = constrain(untapped + tokens.counts[TOKENS_TAPPED] + tokens.counts[TOKENS_SICK], 0, tokens.max);
+    tokens.counts[TOKENS_TAPPED] = tokens.counts[TOKENS_SICK] = 0;
+    render_wheel(tokens);
+}
+
 void tools_ui_init(lv_obj_t *parent) {
     build_wheel(parent, mana);
     build_wheel(parent, tokens);
+    // At the bottom, over the line between summoning sick and untapped, below their names.
+    lv_obj_t *new_turn = make_button(tokens.screen, "New turn", 124, 38, on_new_turn);
+    lv_obj_align(new_turn, LV_ALIGN_CENTER, 0, 136);
     build_scute(parent);
 }
 

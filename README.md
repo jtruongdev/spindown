@@ -47,7 +47,7 @@ Tap the centre **×** to close the menu.
 Each counter has its own screen. Tap the centre **×** to go back to the life totals, or **hold** it to reset that counter to 0. Counters keep their values when you leave them.
 
 - **Mana:** six wedges for white, blue, black, red, green and colourless mana, with white at the top. Tap a wedge to select it and turn the knob to change it.
-- **Tokens:** three wedges for **tapped**, **summoning sick** and **untapped** tokens. Tap a wedge and turn the knob.
+- **Tokens:** three wedges for **tapped**, **summoning sick** and **untapped** tokens. Tap a wedge and turn the knob. At the start of your turn, tap **New turn** to move every tapped and summoning-sick token to untapped.
 - **Scute Swarm:** one count. Turn the knob to add or remove one, and tap **Double** to double it (up to 999,999).
 
 The charging indicator is a best guess from the battery voltage, because the board's documentation doesn't show a charging signal the ESP32-S3 can read. It can take a few seconds to appear or disappear after you plug in or unplug. It may disappear when the battery is nearly full, and it stays on if the board has no battery connected.
