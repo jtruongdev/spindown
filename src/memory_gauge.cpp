@@ -13,9 +13,6 @@ static const lv_coord_t NUMBER_Y = -78;
 static const lv_coord_t PLAYER_Y = 60;
 static const lv_coord_t TURN_Y = 84;
 
-// How long the change indicator stays up after the knob stops turning.
-static const uint32_t DELTA_HIDE_MS = 2000;
-
 static int memory = 0;
 static int pending_delta = 0;  // net change since the knob started turning
 

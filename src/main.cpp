@@ -5,7 +5,7 @@
 #include "touch.h"
 #include "knob.h"
 #include "battery.h"
-#include "life_ui.h"
+#include "app.h"
 
 // Set to -1 to reverse the knob direction.
 static const int KNOB_DIRECTION = +1;
@@ -24,14 +24,14 @@ void setup() {
     lv_log_register_print_cb([](const char *msg) { Serial.print(msg); });
     touch_register(disp);
 
-    life_ui_init();
+    app_init();
     lv_timer_handler();
     ledcWrite(PIN_LCD_BL, 255);
 }
 
 void loop() {
     int32_t steps = knob_take_steps();
-    if (steps) life_ui_adjust(KNOB_DIRECTION * steps);
+    if (steps) app_adjust(KNOB_DIRECTION * steps);
     lv_timer_handler();
     delay(5);
 }

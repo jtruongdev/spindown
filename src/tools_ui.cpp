@@ -2,8 +2,6 @@
 #include <Arduino.h>
 #include <math.h>
 #include <string.h>
-#include "memory_gauge.h"
-#include "riftbound.h"
 #include "ui_common.h"
 
 LV_FONT_DECLARE(font_memory_150);  // up to two digits
@@ -64,19 +62,8 @@ static int scute_count;
 static lv_obj_t *scute_screen;
 static lv_obj_t *scute_number;
 
-static lv_obj_t *memory_screen;
-static lv_obj_t *riftbound_screen;
 
 static Tool current = TOOL_NONE;
-
-static lv_obj_t *make_screen(lv_obj_t *parent) {
-    lv_obj_t *s = make_box(parent);
-    lv_obj_set_size(s, SCREEN, SCREEN);
-    lv_obj_set_style_bg_color(s, COLOR_BG, 0);
-    lv_obj_set_style_bg_opa(s, LV_OPA_COVER, 0);
-    lv_obj_add_flag(s, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_HIDDEN);
-    return s;
-}
 
 static void render_wheel(Wheel &w) {
     int span = 360 / w.n;
@@ -188,8 +175,6 @@ static lv_obj_t *screen_of(Tool t) {
         case TOOL_MANA: return mana.screen;
         case TOOL_SCUTE: return scute_screen;
         case TOOL_TOKENS: return tokens.screen;
-        case TOOL_MEMORY: return memory_screen;
-        case TOOL_RIFTBOUND: return riftbound_screen;
         default: return nullptr;
     }
 }
@@ -209,10 +194,6 @@ void tools_ui_init(lv_obj_t *parent) {
     lv_obj_t *new_turn = make_button(tokens.screen, "New turn", 124, 38, on_new_turn);
     lv_obj_align(new_turn, LV_ALIGN_CENTER, 0, 136);
     build_scute(parent);
-    memory_screen = make_screen(parent);
-    memory_gauge_build(memory_screen);
-    riftbound_screen = make_screen(parent);
-    riftbound_build(riftbound_screen);
 }
 
 void tools_ui_open(Tool tool) {
@@ -221,7 +202,6 @@ void tools_ui_open(Tool tool) {
     mana.selected = tokens.selected = -1;
     render_wheel(mana);
     render_wheel(tokens);
-    riftbound_deselect();
     if (lv_obj_t *s = screen_of(tool)) lv_obj_clear_flag(s, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -244,10 +224,6 @@ void tools_ui_adjust(int delta) {
     } else if (current == TOOL_SCUTE) {
         scute_count = constrain(scute_count + delta, 0, SCUTE_MAX);
         render_scute();
-    } else if (current == TOOL_MEMORY) {
-        memory_gauge_adjust(delta);
-    } else if (current == TOOL_RIFTBOUND) {
-        riftbound_adjust(delta);
     }
 }
 
@@ -263,20 +239,7 @@ void tools_ui_reset() {
     else if (current == TOOL_SCUTE) {
         scute_count = 0;
         render_scute();
-    } else if (current == TOOL_MEMORY) {
-        memory_gauge_reset();
-    } else if (current == TOOL_RIFTBOUND) {
-        riftbound_reset();
     }
-}
-
-void tools_ui_reset_other_games() {
-    memory_gauge_reset();
-    riftbound_reset();
-}
-
-bool tools_ui_is_other_game(Tool tool) {
-    return tool == TOOL_MEMORY || tool == TOOL_RIFTBOUND;
 }
 
 void tools_ui_reset_all() {

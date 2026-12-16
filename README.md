@@ -1,66 +1,105 @@
 # Spindown
 
-A four-player life counter for Magic: The Gathering Commander, built on the Waveshare ESP32-S3-Knob-Touch-LCD-1.8. Put it in the middle of the table: each player has a quarter of the round screen, and the knob changes the numbers.
+A tabletop game counter built on the Waveshare ESP32-S3-Knob-Touch-LCD-1.8. Put it in the middle of the table, and use the knob to change the numbers.
 
-It also has counters for mana, tokens and Scute Swarm, and, under **Other**, a memory gauge for the Digimon Card Game and a 1v1 points counter for Riftbound.
+It has three games:
+
+- **Magic: The Gathering** for 1, 2 or 4 players, with life, commander damage, poison, a life history, and counters for mana, tokens and Scute Swarm.
+- **Riftbound:** a 1v1 points counter.
+- **Digimon Card Game:** a memory gauge.
 
 ## How it works
 
-### Life
+### Home
 
-- The screen is split into four quarters, one per player, each starting at **40**. A thin ring around the edge gives each player a colour: **yellow** (top left), **teal** (top right), **purple** (bottom right) and **pink** (bottom left).
-- The top two numbers are upside down, so they read correctly for the players sitting across the table.
-- **Tap a quarter** to select it (it turns grey), then **turn the knob** to change that player's life. Tap it again to deselect it. With nothing selected, the knob does nothing.
-- While you turn the knob, a small number next to the total shows the change so far, such as **-3**. It disappears 2 seconds after the knob stops.
-- Life runs from 0 to 999. Totals of 100 or more use smaller digits so they fit.
+The dial starts on the home page. Choose **Magic**, **Riftbound** or **Digimon**. For Magic, choose **1 player**, **2 players** or **4 players** next (**Back** returns to the home page). The home page also shows the battery.
 
-### Commander damage
+In a game, tap the small circle in the centre of the screen to open that game's menu. Every menu has:
 
-- **Long-press a quarter** (about half a second) to see that player's commander damage. Their own quarter keeps showing their life. Each other quarter shows the commander damage they've taken from that player, in that player's colour. All numbers face the player whose view it is.
-- Tap an opponent's quarter and turn the knob to change the damage. Commander damage is also life loss, so their life changes by the same amount.
-- Long-press another quarter to switch to that player's view. Tap the centre circle (now showing **×**) to go back.
-
-### Poison
-
-- Open the menu (tap the centre circle) and tap **Poison**. Each quarter shows its player's poison count in green. Tap a quarter and turn the knob to change it, then tap the centre **×** to go back.
-- In the normal view, a player with poison gets a small green drop and count under their life total.
-
-### Losing
-
-A player is out at **0 life**, **10 poison**, or **21 commander damage** from any one player. Their number and ring turn dark grey. If the count comes back (for example, you undo a mistake), they return to normal.
-
-### Menu
-
-Tap the small circle in the centre of the screen to open the menu:
-
-- **Battery:** the charge level as an icon and a percentage, or **Charging** while plugged in.
-  - **3 bars:** high (above 60%)
-  - **2 bars:** medium (26–60%)
-  - **1 bar, in red:** low (25% or below)
-  - **Green, with a lightning bolt:** charging
-- **Mana**, **Tokens** and **Scute**: open the counters below.
-- **Poison:** opens the poison view.
-- **Other:** tools for games other than Magic. Tap the centre **<** to go back to the menu.
-  - **Digimon:** a memory gauge. See [Digimon](#digimon).
-  - **Riftbound:** a 1v1 points counter. See [Riftbound](#riftbound).
-  - **New game:** sets the Digimon and Riftbound counters back to the start. If you came to this page from one of those games, it takes you back to it.
-- **New game:** sets everyone back to 40 and clears all commander damage, poison and counters. It doesn't change the Digimon or Riftbound counters.
+- **New game:** starts that game over.
+- **Home:** back to the home page. Each game keeps its numbers while you're away, so you can go back to it.
 
 Tap the centre **×** to close the menu.
 
-The charging indicator is a best guess from the battery voltage, because the board's documentation doesn't show a charging signal the ESP32-S3 can read. It can take a few seconds to appear or disappear after you plug in or unplug. It may disappear when the battery is nearly full, and it stays on if the board has no battery connected.
+The menu also shows the battery as an icon and a percentage:
 
-### Counters
+- **3 bars:** high (above 60%)
+- **2 bars:** medium (26–60%)
+- **1 bar, in red:** low (25% or below)
+- **Green, with a lightning bolt after the percentage:** charging
 
-Each counter has its own screen. Tap the centre **×** to go back to the life totals, or **hold** it to reset that counter to 0. Counters keep their values when you leave them.
+Charging is detected two ways, because the board's documentation doesn't show a charging signal the ESP32-S3 can read:
+
+- Plugged into a computer's USB (with the ESP32-S3 side connected), it always shows as charging.
+- On a wall charger, it's worked out from the battery voltage: the jump when you plug in, or a steady rise. It can take 10 seconds to appear after you plug in or unplug, or up to 2 minutes if the battery is nearly full.
+
+The percentage while charging is an estimate: the charger raises the voltage the dial reads, and the dial subtracts its best guess of that rise.
+
+### Selecting a player
+
+In Magic and Riftbound, **tap a player** to select them (their area turns grey), then **turn the knob** to change their number. Tap them again to deselect them. With nobody selected, the knob does nothing (except in 1-player Magic, where it changes your life).
+
+A player is deselected **5 seconds** after the last tap or knob click, so a stray turn of the knob later can't change anything.
+
+While you turn the knob, a small number next to the total shows the change so far, such as **-3**. It disappears 2 seconds after the knob stops.
+
+Players across the table see their numbers upside down from your side, so they read correctly for them.
+
+### Magic: 4 players
+
+Commander, 40 life each. The screen is split into quarters, one per player: **yellow** (top left), **teal** (top right), **purple** (bottom right) and **pink** (bottom left). The top two quarters are upside down.
+
+- **Commander damage:** long-press a quarter (about half a second) to see that player's commander damage. Their own quarter keeps showing their life; each other quarter shows the damage they've taken from that player, in that player's colour. Tap an opponent's quarter and turn the knob to change it. Commander damage is also life loss, so their life changes by the same amount. Tap the centre **×** to go back.
+- Back on the life totals, each player's quarter shows the commander damage they've taken, in the attacker's colour and next to the attacker: by the dividing line for the players beside and above or below, and in the inner corner for the player opposite.
+- **Poison:** in the menu, tap **Poison**. Each quarter shows its poison count in green; select a quarter and turn the knob. Tap the centre **×** to go back. On the life totals, a player with poison has a green drop and count under their life.
+- A player is out at **0 life**, **10 poison**, or **21 commander damage** from any one player: their number and ring turn dark grey. If the count comes back (for example, you undo a mistake), they return to normal.
+
+Menu: **Mana**, **Tokens**, **Poison**, **Scute**, **New game**, **Home**.
+
+### Magic: 2 players
+
+A standard 1v1 game, 20 life each, with no commander damage. Player 1 (**purple**) has the bottom half and player 2 (**yellow**) the top half, upside down.
+
+- **Poison:** as in 4 players. A player with poison has a green drop and count beside their life.
+- A player is out at **0 life** or **10 poison**.
+- **History:** in the menu, tap **History** to see every life change in order, newest at the top. Player 1's changes are in the left column and player 2's in the right, each in their colour: the change (such as **-3**) next to the centre, and the life it left them on beside it. One continuous turn of the knob is one entry, and a turn that ends where it started isn't recorded. Turn the knob to scroll. The history keeps the last 60 changes and clears on **New game**.
+
+Menu: **Mana**, **Tokens**, **Poison**, **Scute**, **New game**, **Home**, **History**.
+
+### Magic: 1 player
+
+Your own life in Commander, 40 to start. The knob changes your life straight away: there's nothing to select.
+
+Under your life are four tiles for commander damage, one per commander, laid out like the four seats in the 4-player game: **yellow** and **teal** on top, **pink** and **purple** below. Purple is you, since your own commander can damage you too. Tap a tile and turn the knob to change it; commander damage also takes the same life off you. Tap the tile again or anywhere else, or wait 5 seconds, to go back to changing your life.
+
+**Poison** appears only once you have some. To add it, tap **Poison** in the menu: a green poison tile appears to the right of the commander tiles, already selected, so turning the knob adds poison. It stays while you have any poison, and you can tap it to change it again. If you open it and add none, it disappears again when it's deselected.
+
+You're out at **0 life**, **10 poison** or **21 commander damage** from one commander: your number and ring turn dark grey.
+
+Menu: **Mana**, **Tokens**, **History** (your life changes, newest first), **Scute**, **New game**, **Home**, **Poison**.
+
+### Magic counters
+
+Opened from a Magic game's menu. Tap the centre **×** to go back to the game, or **hold** it to reset that counter to 0. The counters keep their values while you're away, and **New game** in any Magic game resets them.
 
 - **Mana:** six wedges for white, blue, black, red, green and colourless mana, with white at the top. Tap a wedge to select it and turn the knob to change it.
 - **Tokens:** three wedges for **tapped**, **summoning sick** and **untapped** tokens. Tap a wedge and turn the knob. At the start of your turn, tap **New turn** to move every tapped and summoning-sick token to untapped.
 - **Scute Swarm:** one count. Turn the knob to add or remove one, and tap **Double** to double it (up to 999,999).
 
+### Riftbound
+
+A points counter for a 1v1 game of Riftbound.
+
+- The screen is split in two, one half per player. The top half is upside down for the player across the table.
+- Tap a half to select it, then turn the knob to change that player's points (0 to 20).
+- Each player's half of the ring has 8 segments, one per point needed to win. They fill from that player's left as they score.
+- A player wins at **8 points** if they're ahead of their opponent: their number and ring turn gold. If both players are on 8 or more and tied, neither has won yet.
+
+Menu: **New game**, **Home**.
+
 ### Digimon
 
-A memory gauge for the Digimon Card Game, from [memory_gauge](https://github.com/jtruongdev/memory_gauge). Open it from **Menu → Other → Digimon**. Tap the centre **<** to go back to the Other page, or **hold** it to start a new game.
+A memory gauge for the Digimon Card Game, from [memory_gauge](https://github.com/jtruongdev/memory_gauge).
 
 - Memory runs from **10** on Player 1's side, through **0**, to **10** on Player 2's side. Each knob click moves memory by one: counter-clockwise toward Player 1, clockwise toward Player 2.
 - The ring shows whose side memory is on: **blue** for Player 1, **red** for Player 2, and half blue, half red at 0.
@@ -71,14 +110,7 @@ A memory gauge for the Digimon Card Game, from [memory_gauge](https://github.com
   - One continuous turn of the knob counts as one action. If you overshoot onto the other player's side and turn back before the change indicator disappears, the turn isn't passed.
 - While you turn the knob, a small number beside the memory shows the total change so far: **+N** on the right, **-N** on the left. It disappears 2 seconds after the knob stops.
 
-### Riftbound
-
-A points counter for a 1v1 game of Riftbound. Open it from **Menu → Other → Riftbound**. Tap the centre **<** to go back to the Other page, or **hold** it to set both players back to 0.
-
-- The screen is split in two, one half per player. The top half is upside down for the player across the table.
-- Tap a half to select it, then turn the knob to change that player's points (0 to 20).
-- Each player's half of the ring has 8 segments, one per point needed to win. They fill from that player's left as they score.
-- A player wins at **8 points** if they're ahead of their opponent: their number and ring turn gold. If both players are on 8 or more and tied, neither has won yet.
+Menu: **New game**, **Home**.
 
 ## Hardware
 
@@ -177,32 +209,43 @@ Close the monitor before you flash again: an open monitor keeps the port busy an
 | Windows: the upload hangs, or fails with `UnicodeEncodeError: 'charmap' codec` | The upload tool's progress output can't be displayed in your terminal's text encoding. Set `PYTHONUTF8=1` before running the upload: `$env:PYTHONUTF8 = "1"` in PowerShell, or `export PYTHONUTF8=1` in Git Bash. |
 | Linux: `Permission denied` on `/dev/ttyACM0` | Add yourself to the `dialout` group (`sudo usermod -aG dialout $USER`), then log out and back in. |
 | The build fails while downloading packages | Check your internet connection and run the upload again. PlatformIO picks up where it left off. |
+| The screen stays black or freezes after you add screens or features | The graphics library may have run out of memory: the serial output shows `Out of memory`. Raise `LV_MEM_SIZE` in `include/lv_conf.h`. |
 
 ## Configuration
 
 | Setting | Location |
 |---|---|
 | Knob direction (`KNOB_DIRECTION`) | `src/main.cpp` |
-| Starting life, life limit, lethal commander damage and poison | `src/life_ui.h` |
-| Player colours and seats (`SEATS`) | `src/life_ui.cpp` |
+| Starting life, life limit, lethal commander damage and poison, player colours | `src/mtg.h` |
+| 4-player seats (`SEATS`) and commander damage positions | `src/mtg4.cpp` |
+| 1-player commander colours (`COMMANDER_COLORS`) | `src/mtg1.cpp` |
+| Deselect delay (`SELECT_TIMEOUT_MS`) | `src/ui_common.h` |
+| Life history length (`HISTORY_MAX`) | `src/history.h` |
 | Mana and token wedge colours and names (`MANA`, `TOKENS`) | `src/tools_ui.cpp` |
 | Digimon memory limit (`MEMORY_LIMIT`) | `src/memory_gauge.h` |
 | Riftbound victory score and point limit (`RIFT_VICTORY`, `RIFT_MAX`) | `src/riftbound.h` |
 | Riftbound player colours (`SIDES`) | `src/riftbound.cpp` |
-| Change indicator hide delay (`DELTA_HIDE_MS`) | `src/life_ui.cpp`, and `src/memory_gauge.cpp` for Digimon |
-| Battery level thresholds (`update_battery`) | `src/life_ui.cpp` |
+| Change indicator hide delay (`DELTA_HIDE_MS`) | `src/ui_common.h` |
+| Battery level thresholds (`render_battery`) | `src/app.cpp` |
 | Charging detection thresholds | `src/battery.cpp` |
+| Graphics memory (`LV_MEM_SIZE`): 128 KB; the screens use up to about 99 KB, with the life history open | `include/lv_conf.h` |
 
 ## Project layout
 
 ```
 src/
   main.cpp          setup and main loop
-  life_ui.*         life screen, commander and poison views, menu and Other page, game state
-  tools_ui.*        mana, token and Scute Swarm counters, and the Other games' screens
-  memory_gauge.*    Digimon Card Game memory gauge
+  app.*             home and Magic pages, game menus, centre button, battery display
+  mtg.h             Magic rules, limits and player colours
+  mtg1.*            Magic, 1 player
+  mtg2.*            Magic, 2 players
+  mtg4.*            Magic, 4 players
+  history.*         life history and its screen
+  tools_ui.*        mana, token and Scute Swarm counters
   riftbound.*       Riftbound 1v1 points counter
-  ui_common.h       shared colours and widget helpers
+  memory_gauge.*    Digimon Card Game memory gauge
+  ui_common.h       shared colours, timings and widget helpers
+  game_fonts.*      digit fonts and their upside-down copies
   flipped_font.*    draws text upside down for the top seats
   knob.*            rotary knob input
   touch.*           CST816 touch input
@@ -222,6 +265,8 @@ To regenerate the fonts:
 ```sh
 python tools/scale_font.py src/fonts/font_memory_150.c 0.5 font_life_75 src/fonts/font_life_75.c
 python tools/scale_font.py src/fonts/font_memory_150.c 0.36 font_life_54 src/fonts/font_life_54.c
+python tools/scale_font.py src/fonts/font_memory_150.c 0.28 font_life_42 src/fonts/font_life_42.c
+python tools/scale_font.py src/fonts/font_memory_150.c 0.2 font_life_30 src/fonts/font_life_30.c
 python tools/make_drop_font.py src/fonts/font_drop_20.c
 ```
 

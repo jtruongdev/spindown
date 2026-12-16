@@ -1,10 +1,8 @@
 #include "riftbound.h"
 #include <Arduino.h>
 #include <stdio.h>
-#include "flipped_font.h"
+#include "game_fonts.h"
 #include "ui_common.h"
-
-LV_FONT_DECLARE(font_memory_150);
 
 static const lv_color_t COLOR_VICTORY = lv_color_hex(0xFFD23F);
 static const lv_coord_t NUMBER_Y = 88;  // from the screen centre, away from the centre button
@@ -24,12 +22,12 @@ static const Side SIDES[2] = {
     {lv_color_hex(0x4C8DF6), LV_ALIGN_BOTTOM_MID, +1, false, 180}, // bottom: fills from its left
 };
 
-static lv_font_t flipped_150;
 static int points[2];
 static int selected = -1;
 static lv_obj_t *bgs[2];
 static lv_obj_t *numbers[2];
 static lv_obj_t *segments[2][RIFT_VICTORY];
+static lv_timer_t *select_timer;
 
 static bool won(int i) {
     return points[i] >= RIFT_VICTORY && points[i] > points[1 - i];
@@ -40,10 +38,7 @@ static void render() {
         const Side &s = SIDES[i];
         lv_obj_set_style_bg_color(bgs[i], selected == i ? COLOR_SELECTED : COLOR_BG, 0);
 
-        char buf[8];
-        snprintf(buf, sizeof buf, "%d", points[i]);
-        if (s.flipped) flipped_font_reverse(buf);
-        lv_label_set_text(numbers[i], buf);
+        set_text(numbers[i], s.flipped, "%d", points[i]);
         lv_obj_set_style_text_color(numbers[i], won(i) ? COLOR_VICTORY : lv_color_white(), 0);
 
         // One ring segment per point toward victory; all gold once that player has won.
@@ -54,16 +49,23 @@ static void render() {
     }
 }
 
+static void select_timed_out(lv_timer_t *t) {
+    lv_timer_pause(t);
+    if (selected < 0) return;
+    Serial.printf("riftbound: deselected player %d\n", selected);
+    selected = -1;
+    render();
+}
+
 static void on_half_clicked(lv_event_t *e) {
     int i = (int)(intptr_t)lv_event_get_user_data(e);
     selected = (selected == i) ? -1 : i;
     Serial.printf("riftbound tap: player %d, selected %d\n", i, selected);
+    if (selected >= 0) start_timer(select_timer);
     render();
 }
 
 void riftbound_build(lv_obj_t *screen) {
-    flipped_font_init(&flipped_150, &font_memory_150);
-
     for (int i = 0; i < 2; i++) {
         const Side &s = SIDES[i];
         bgs[i] = make_box(screen);
@@ -88,14 +90,16 @@ void riftbound_build(lv_obj_t *screen) {
             int a1 = s.ring_from - 180 * k / RIFT_VICTORY;
             segments[i][k] = make_arc(screen, RING_SIZE, RING_WIDTH, a0 + 1, a1 - 1, COLOR_DIVIDER);
         }
-        numbers[i] = make_label(screen, s.flipped ? &flipped_150 : &font_memory_150, lv_color_white());
+        numbers[i] = make_label(screen, game_font(&font_memory_150, s.flipped), lv_color_white());
         lv_obj_align(numbers[i], LV_ALIGN_CENTER, 0, s.sy * NUMBER_Y);
     }
+    select_timer = make_timer(select_timed_out, SELECT_TIMEOUT_MS);
     render();
 }
 
 void riftbound_adjust(int delta) {
     if (selected < 0) return;
+    start_timer(select_timer);
     points[selected] = constrain(points[selected] + delta, 0, RIFT_MAX);
     render();
 }
@@ -108,5 +112,6 @@ void riftbound_reset() {
 
 void riftbound_deselect() {
     selected = -1;
+    lv_timer_pause(select_timer);
     render();
 }

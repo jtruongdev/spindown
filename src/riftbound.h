@@ -14,5 +14,5 @@ void riftbound_adjust(int delta);
 // Both players back to 0.
 void riftbound_reset();
 
-// Clears the selection (when the screen opens).
+// Clears the selection (when the menu opens or the game is left).
 void riftbound_deselect();
