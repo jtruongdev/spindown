@@ -7,7 +7,7 @@
 #define LV_COLOR_SCREEN_TRANSP  0
 
 #define LV_MEM_CUSTOM           0
-#define LV_MEM_SIZE             (128U * 1024U)  /* peak is about 99 KB, with the 60-row life history open */
+#define LV_MEM_SIZE             (144U * 1024U)  /* peak is about 105 KB, with a 60-row life history open */
 
 #define LV_TICK_CUSTOM               1
 #define LV_TICK_CUSTOM_INCLUDE       "Arduino.h"

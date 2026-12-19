@@ -9,8 +9,8 @@ static const int HISTORY_MAX = 60;  // the oldest entries are dropped after this
 
 struct HistoryEntry {
     int8_t player;
-    int16_t change;
-    int16_t total;  // life after the change
+    int32_t change;
+    int32_t total;  // life after the change
 };
 
 struct History {

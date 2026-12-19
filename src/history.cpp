@@ -1,5 +1,6 @@
 #include "history.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "ui_common.h"
 
@@ -30,7 +31,7 @@ void history_add(History &h, int player, int change, int total) {
         memmove(h.entries, h.entries + 1, (HISTORY_MAX - 1) * sizeof h.entries[0]);
         h.count--;
     }
-    h.entries[h.count++] = {(int8_t)player, (int16_t)change, (int16_t)total};
+    h.entries[h.count++] = {(int8_t)player, (int32_t)change, (int32_t)total};
     h.open = true;
 }
 
@@ -96,28 +97,35 @@ void history_screen_show(const History &h, int players, const lv_color_t *colors
         }
     }
 
+    // Four-digit numbers (Yu-Gi-Oh! Life Points) take the smaller font to fit their column.
+    bool wide = false;
+    for (int r = 0; r < h.count; r++)
+        if (abs(h.entries[r].change) >= 1000 || abs(h.entries[r].total) >= 1000) wide = true;
+    const lv_font_t *font = wide ? &lv_font_montserrat_14 : &lv_font_montserrat_20;
+    const char *gap = wide ? " " : "   ";
+
     char dim[7];
     hex(dim, COLOR_DIM);
     for (int r = 0; r < h.count; r++) {
         const HistoryEntry &e = h.entries[h.count - 1 - r];  // newest first
         lv_coord_t y = r * ROW_H;
         if (players == 2) {
-            char col[7], text[48];
+            char col[7], text[64];
             hex(col, colors[e.player]);
             // The change sits next to the centre and the life total after it further out.
-            if (e.player == 0) snprintf(text, sizeof text, "#%s %d#   #%s %+d#", dim, e.total, col, e.change);
-            else snprintf(text, sizeof text, "#%s %+d#   #%s %d#", col, e.change, dim, e.total);
-            lv_obj_t *label = make_label(list, &lv_font_montserrat_20, lv_color_white());
+            if (e.player == 0) snprintf(text, sizeof text, "#%s %d#%s#%s %+d#", dim, (int)e.total, gap, col, (int)e.change);
+            else snprintf(text, sizeof text, "#%s %+d#%s#%s %d#", col, (int)e.change, gap, dim, (int)e.total);
+            lv_obj_t *label = make_label(list, font, lv_color_white());
             lv_label_set_recolor(label, true);
             lv_label_set_text(label, text);
             if (e.player == 0) place_left(label, y);
             else place_right(label, y);
         } else {
-            lv_obj_t *change = make_label(list, &lv_font_montserrat_20, colors[0]);
-            lv_label_set_text_fmt(change, "%+d", e.change);
+            lv_obj_t *change = make_label(list, font, colors[0]);
+            lv_label_set_text_fmt(change, "%+d", (int)e.change);
             place_left(change, y);
-            lv_obj_t *total = make_label(list, &lv_font_montserrat_20, COLOR_DIM);
-            lv_label_set_text_fmt(total, "%d", e.total);
+            lv_obj_t *total = make_label(list, font, COLOR_DIM);
+            lv_label_set_text_fmt(total, "%d", (int)e.total);
             place_right(total, y);
         }
     }

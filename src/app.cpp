@@ -10,14 +10,16 @@
 #include "mtg4.h"
 #include "riftbound.h"
 #include "tools_ui.h"
+#include "ygo.h"
 #include "ui_common.h"
 
-enum Mode { MODE_MTG1, MODE_MTG2, MODE_MTG4, MODE_RIFTBOUND, MODE_DIGIMON, MODE_COUNT };
+enum Mode { MODE_MTG1, MODE_MTG2, MODE_MTG4, MODE_RIFTBOUND, MODE_DIGIMON, MODE_YGO, MODE_COUNT };
 enum Page { PAGE_HOME, PAGE_MTG, PAGE_GAME };
 
 static const lv_coord_t PAGE_BUTTON_W = 200;
 static const lv_coord_t PAGE_BUTTON_H = 48;
 static const lv_coord_t PAGE_ROW = 58;
+static const lv_coord_t HOME_ROW = 54;      // four games on the home page
 static const lv_coord_t MENU_BUTTON_W = 128;
 static const lv_coord_t MENU_BUTTON_H = 44;
 static const lv_coord_t MENU_COLUMN = 94;  // button centre from the screen centre
@@ -114,6 +116,7 @@ static void mode_adjust(int delta) {
         case MODE_MTG4: mtg4_adjust(delta); break;
         case MODE_RIFTBOUND: riftbound_adjust(delta); break;
         case MODE_DIGIMON: memory_gauge_adjust(delta); break;
+        case MODE_YGO: ygo_adjust(delta); break;
         default: break;
     }
 }
@@ -124,6 +127,7 @@ static void mode_deselect() {
         case MODE_MTG2: mtg2_deselect(); break;
         case MODE_MTG4: mtg4_deselect(); break;
         case MODE_RIFTBOUND: riftbound_deselect(); break;
+        case MODE_YGO: ygo_deselect(); break;
         default: break;
     }
 }
@@ -135,6 +139,7 @@ static void mode_new_game() {
         case MODE_MTG4: mtg4_new_game(); break;
         case MODE_RIFTBOUND: riftbound_reset(); break;
         case MODE_DIGIMON: memory_gauge_reset(); break;
+        case MODE_YGO: ygo_new_game(); break;
         default: break;
     }
     if (is_mtg(mode)) tools_ui_reset_all();
@@ -230,6 +235,7 @@ static void on_history(lv_event_t *) {
     close_menu();
     if (mode == MODE_MTG1) mtg1_show_history();
     if (mode == MODE_MTG2) mtg2_show_history();
+    if (mode == MODE_YGO) ygo_show_history();
     app_refresh_center();
 }
 
@@ -263,6 +269,7 @@ static void open_menu() {
         if (mode == MODE_MTG1) add_menu_button("Poison", 0, 2, on_poison);
         if (mode == MODE_MTG2) add_menu_button("History", 0, 2, on_history);
     } else {
+        if (mode == MODE_YGO) add_menu_button("History", 0, -1, on_history);
         add_menu_button("New game", -1, 0, on_new_game);
         add_menu_button("Home", 1, 0, on_home);
     }
@@ -287,9 +294,9 @@ static void on_center_long_pressed(lv_event_t *) {
     if (page == PAGE_GAME && !menu_open && tools_ui_current() != TOOL_NONE) tools_ui_reset();
 }
 
-static lv_obj_t *make_page(lv_obj_t *scr, const char *title) {
+static lv_obj_t *make_page(lv_obj_t *scr, const char *title, lv_coord_t title_y = -126) {
     lv_obj_t *p = make_screen(scr);
-    make_title(p, title, -126);
+    make_title(p, title, title_y);
     return p;
 }
 
@@ -311,6 +318,7 @@ void app_init() {
     mtg4_build(game_screens[MODE_MTG4]);
     riftbound_build(game_screens[MODE_RIFTBOUND]);
     memory_gauge_build(game_screens[MODE_DIGIMON]);
+    ygo_build(game_screens[MODE_YGO]);
     tools_ui_init(scr);
     history_screen_build(scr);
 
@@ -320,11 +328,12 @@ void app_init() {
     lv_obj_set_size(menu_buttons, SCREEN, SCREEN);
 
     // Home: choose a game. Magic: choose how many players.
-    home_page = make_page(scr, "SPINDOWN");
-    add_page_button(home_page, "Magic", -PAGE_ROW, on_magic);
-    add_page_button(home_page, "Riftbound", 0, on_mode_button, (void *)(intptr_t)MODE_RIFTBOUND);
-    add_page_button(home_page, "Digimon", PAGE_ROW, on_mode_button, (void *)(intptr_t)MODE_DIGIMON);
-    make_battery(home_page, 122, batteries[0]);
+    home_page = make_page(scr, "SPINDOWN", -136);
+    add_page_button(home_page, "Magic", -3 * HOME_ROW / 2, on_magic);
+    add_page_button(home_page, "Yu-Gi-Oh!", -HOME_ROW / 2, on_mode_button, (void *)(intptr_t)MODE_YGO);
+    add_page_button(home_page, "Riftbound", HOME_ROW / 2, on_mode_button, (void *)(intptr_t)MODE_RIFTBOUND);
+    add_page_button(home_page, "Digimon", 3 * HOME_ROW / 2, on_mode_button, (void *)(intptr_t)MODE_DIGIMON);
+    make_battery(home_page, 134, batteries[0]);
 
     mtg_page = make_page(scr, "MAGIC");
     add_page_button(mtg_page, "1 player", -PAGE_ROW, on_mode_button, (void *)(intptr_t)MODE_MTG1);

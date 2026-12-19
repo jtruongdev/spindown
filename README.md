@@ -2,9 +2,10 @@
 
 A tabletop game counter built on the Waveshare ESP32-S3-Knob-Touch-LCD-1.8. Put it in the middle of the table, and use the knob to change the numbers.
 
-It has three games:
+It has four games:
 
 - **Magic: The Gathering** for 1, 2 or 4 players, with life, commander damage, poison, a life history, and counters for mana, tokens and Scute Swarm.
+- **Yu-Gi-Oh!:** Life Points for two players, with an LP history.
 - **Riftbound:** a 1v1 points counter.
 - **Digimon Card Game:** a memory gauge.
 
@@ -12,7 +13,7 @@ It has three games:
 
 ### Home
 
-The dial starts on the home page. Choose **Magic**, **Riftbound** or **Digimon**. For Magic, choose **1 player**, **2 players** or **4 players** next (**Back** returns to the home page). The home page also shows the battery.
+The dial starts on the home page. Choose **Magic**, **Yu-Gi-Oh!**, **Riftbound** or **Digimon**. For Magic, choose **1 player**, **2 players** or **4 players** next (**Back** returns to the home page). The home page also shows the battery.
 
 In a game, tap the small circle in the centre of the screen to open that game's menu. Every menu has:
 
@@ -37,7 +38,7 @@ The percentage while charging is an estimate: the charger raises the voltage the
 
 ### Selecting a player
 
-In Magic and Riftbound, **tap a player** to select them (their area turns grey), then **turn the knob** to change their number. Tap them again to deselect them. With nobody selected, the knob does nothing (except in 1-player Magic, where it changes your life).
+In Magic, Yu-Gi-Oh! and Riftbound, **tap a player** to select them (their area turns grey), then **turn the knob** to change their number. Tap them again to deselect them. With nobody selected, the knob does nothing (except in 1-player Magic, where it changes your life).
 
 A player is deselected **5 seconds** after the last tap or knob click, so a stray turn of the knob later can't change anything.
 
@@ -85,6 +86,17 @@ Opened from a Magic game's menu. Tap the centre **×** to go back to the game, o
 - **Mana:** six wedges for white, blue, black, red, green and colourless mana, with white at the top. Tap a wedge to select it and turn the knob to change it.
 - **Tokens:** three wedges for **tapped**, **summoning sick** and **untapped** tokens. Tap a wedge and turn the knob. At the start of your turn, tap **New turn** to move every tapped and summoning-sick token to untapped.
 - **Scute Swarm:** one count. Turn the knob to add or remove one, and tap **Double** to double it (up to 999,999).
+
+### Yu-Gi-Oh!
+
+Life Points for a two-player duel, 8000 each. Player 1 (**blue**) has the bottom half and player 2 (**red**) the top half, upside down.
+
+- Tap a half to select it, then turn the knob: each click changes that player's LP by **100**.
+- For big amounts, tap the **Step** button that appears on the selected half: it switches to **1000** per click (and turns the player's colour), and tapping it again switches back. For example, 2500 damage is 2 clicks at 1000, then 5 clicks at 100. The step goes back to 100 each time you select a player.
+- A player on 0 LP has lost: their number and ring turn dark grey.
+- **History:** in the menu, tap **History** to see every LP change in order, newest at the top, as in 2-player Magic: player 1 on the left and player 2 on the right, in their colours.
+
+Menu: **History**, **New game**, **Home**.
 
 ### Riftbound
 
@@ -225,10 +237,12 @@ Close the monitor before you flash again: an open monitor keeps the port busy an
 | Digimon memory limit (`MEMORY_LIMIT`) | `src/memory_gauge.h` |
 | Riftbound victory score and point limit (`RIFT_VICTORY`, `RIFT_MAX`) | `src/riftbound.h` |
 | Riftbound player colours (`SIDES`) | `src/riftbound.cpp` |
+| Yu-Gi-Oh! starting LP and steps (`YGO_START_LP`, `YGO_SMALL_STEP`, `YGO_BIG_STEP`) | `src/ygo.h` |
+| Yu-Gi-Oh! player colours (`SIDES`) | `src/ygo.cpp` |
 | Change indicator hide delay (`DELTA_HIDE_MS`) | `src/ui_common.h` |
 | Battery level thresholds (`render_battery`) | `src/app.cpp` |
 | Charging detection thresholds | `src/battery.cpp` |
-| Graphics memory (`LV_MEM_SIZE`): 128 KB; the screens use up to about 99 KB, with the life history open | `include/lv_conf.h` |
+| Graphics memory (`LV_MEM_SIZE`): 144 KB; the screens use up to about 105 KB, with a life history open | `include/lv_conf.h` |
 
 ## Project layout
 
@@ -242,6 +256,7 @@ src/
   mtg4.*            Magic, 4 players
   history.*         life history and its screen
   tools_ui.*        mana, token and Scute Swarm counters
+  ygo.*             Yu-Gi-Oh! Life Points
   riftbound.*       Riftbound 1v1 points counter
   memory_gauge.*    Digimon Card Game memory gauge
   ui_common.h       shared colours, timings and widget helpers
@@ -276,4 +291,4 @@ python tools/make_drop_font.py src/fonts/font_drop_20.c
 - **Digits font:** generated from [Montserrat](https://github.com/JulietaUla/Montserrat) Bold (SIL Open Font License 1.1).
 - **Graphics library:** [LVGL](https://lvgl.io/) 8.4.
 
-This is a fan-made tool. It is not affiliated with or endorsed by Wizards of the Coast, Bandai or Riot Games.
+This is a fan-made tool. It is not affiliated with or endorsed by Wizards of the Coast, Konami, Bandai or Riot Games.
